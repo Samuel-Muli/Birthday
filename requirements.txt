@@ -1,3 +1,2 @@
-pyfiglet
-python-vlc
-keyboard
+Pillow>=10.4,<14
+python-vlc>=3.0.20123,<4

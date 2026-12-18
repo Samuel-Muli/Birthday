@@ -1,0 +1,16 @@
+{
+  "name": "SAMUEL",
+  "dob": "2000-03-25",
+  "message": "Happy Birthday, {name}!",
+  "photos": ["aa.jpg", "bb.jpg", "cc.jpg", "dd.jpg", "ee.jpg", "ff.jpg"],
+  "music": "Rayvanny_Happy Birthday.mp3",
+  "video": "Rayvanny_Happy Birthday.mp4",
+  "countdownFrom": 5,
+  "slideMs": 3000,
+  "textMs": 2500,
+  "theme": {
+    "accent": "#ffda95",
+    "motion": true,
+    "musicVolume": 0.45
+  }
+}
