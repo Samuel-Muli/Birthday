@@ -52,15 +52,27 @@ def load_settings(filename: Path | None = None) -> Settings:
         if any(type(t) is not int or t <= 0 or t > 2_147_483_647 for t in times):
             raise ValueError("Timings must be positive integers.")
         if not isinstance(data["photos"], list):
-            raise ValueError("Photos should be a list of filenames.")
+            raise TypeError("Photos should be a list of filenames.")
         theme = data["theme"]
-        if (not re.fullmatch("#[0-9a-fA-F]{6}", theme["accent"])
-                or type(theme["motion"]) is not bool or not 0 <= theme["musicVolume"] <= 1):
+        if (
+            not re.fullmatch("#[0-9a-fA-F]{6}", theme["accent"])
+            or type(theme["motion"]) is not bool
+            or not 0 <= theme["musicVolume"] <= 1
+        ):
             raise ValueError("Check accent, motion and musicVolume.")
         photos = tuple(resource(path.parent, file) for file in data["photos"])
         media = [resource(path.parent, data[key]) if data[key] else None for key in ("music", "video")]
-        return Settings(name, dob, message, photos, *media, *times, theme["accent"],
-                        theme["motion"], round(theme["musicVolume"] * 100))
+        return Settings(
+            name,
+            dob,
+            message,
+            photos,
+            *media,
+            *times,
+            theme["accent"],
+            theme["motion"],
+            round(theme["musicVolume"] * 100),
+        )
     except (AttributeError, KeyError, TypeError) as error:
         raise ValueError(f"Invalid or missing setting ({error}).") from error
 

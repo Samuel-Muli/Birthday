@@ -33,6 +33,7 @@ class Playback:
                 os.environ["PYTHON_VLC_MODULE_PATH"] = str(folder / "plugins")
                 os.environ["VLC_PLUGIN_PATH"] = str(folder / "plugins")
             import vlc
+
             self.library = vlc
             self.instance = vlc.Instance("--quiet", "--no-video-title-show", *options)
             if not self.instance:

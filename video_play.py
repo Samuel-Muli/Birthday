@@ -1,85 +1,70 @@
-import os
-import vlc
-import time
-import keyboard
+"""Optional standalone playlist player with window-local shortcuts."""
 
-# Point to your VLC install (64-bit recommended)
-os.add_dll_directory(r"C:\Program Files\VideoLAN\VLC")
+import sys
+import tkinter as tk
+from pathlib import Path
+from tkinter import messagebox
+
+from celebration.media import Playback
+from celebration.model import load_settings
 
 
 def play_playlist(videos):
-    instance = vlc.Instance(
-        "--quiet",
-        "--log-verbose=0",
-        "--width=400",
-        "--height=250"
-    )
-
-    player = instance.media_player_new()
-
+    root = tk.Tk()
+    root.title("Birthday playlist")
+    root.geometry("820x540")
+    panel = tk.Frame(root, bg="#07132c")
+    panel.pack(fill="both", expand=True)
+    player = Playback()
     index = 0
-    paused = False
+    closed = False
 
-    def load_video(i):
-        media = instance.media_new(videos[i])
-        player.set_media(media)
-        player.play()
-        time.sleep(1)
+    def close():
+        nonlocal closed
+        closed = True
+        player.close()
+        root.destroy()
 
-    load_video(index)
+    def load(i):
+        nonlocal index
+        if not 0 <= i < len(videos):
+            root.bell()
+            return
+        index = i
+        root.title(f"{i + 1} / {len(videos)}   {videos[i].name}")
+        if not player.start(videos[i], 70, panel.winfo_id()):
+            messagebox.showerror("Playback", player.error, parent=root)
+            close()
 
-    print("\nControls:")
-    print("SPACE = pause/play")
-    print("N = next video")
-    print("B = previous video")
-    print("Q = quit\n")
+    def poll():
+        if player.state in ("ended", "error"):
+            if index == len(videos) - 1:
+                return close()
+            load(index + 1)
+        if not closed:
+            root.after(250, poll)
 
-    while True:
-        state = player.get_state()
-
-        # Auto move to next when video ends
-        if state == vlc.State.Ended:
-            index += 1
-            if index >= len(videos):
-                print("Playlist finished.")
-                break
-            load_video(index)
-
-        # Controls
-        if keyboard.is_pressed("space"):
-            player.pause()
-            time.sleep(0.4)
-
-        elif keyboard.is_pressed("n"):
-            index += 1
-            if index < len(videos):
-                load_video(index)
-            else:
-                print("No next video")
-                index -= 1
-            time.sleep(0.4)
-
-        elif keyboard.is_pressed("b"):
-            index -= 1
-            if index >= 0:
-                load_video(index)
-            else:
-                print("No previous video")
-                index = 0
-            time.sleep(0.4)
-
-        elif keyboard.is_pressed("q"):
-            player.stop()
-            break
-
-        time.sleep(0.1)
+    buttons = tk.Frame(root)
+    buttons.pack()
+    for name, key, action in [
+        ("Previous", "b", lambda: load(index - 1)),
+        ("Play / pause", "space", player.pause),
+        ("Next", "n", lambda: load(index + 1)),
+        ("Quit", "q", close),
+    ]:
+        tk.Button(buttons, text=name, command=action, takefocus=False).pack(side="left")
+        root.bind(f"<{key}>", lambda event, fn=action: fn())
+    root.protocol("WM_DELETE_WINDOW", close)
+    root.update_idletasks()
+    if not videos:
+        return close()
+    load(0)
+    if not closed:
+        poll()
+        root.mainloop()
 
 
-# 🔥 Example usage
-videos = [
-    "Halsey - Without Me (Lyrics).mp4",
-    "Rayvanny_Happy Birthday.mp3",
-    "Rayvanny_Happy Birthday.mp4"
-]
-
-play_playlist(videos)
+if __name__ == "__main__":
+    config = load_settings()
+    paths = [Path(p).resolve() for p in sys.argv[1:]] or [config.music, config.video]
+    play_playlist([path for path in paths if path])
