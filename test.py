@@ -1,12 +1,24 @@
-from datetime import datetime
+"""Retain the original command-line birthday check without prompting on import."""
 
-print("Enter your birthdate (YYYY-MM-DD):")
-birthdate = input()
+from datetime import date
 
-birthdate = datetime.strptime(birthdate, "%Y-%m-%d")
+from celebration.model import birthday_stats
 
-if birthdate.month == datetime.now().month and birthdate.day == datetime.now().day:
-    print("Happy birthday! Have a great day!")
-else:
-    print("***Be Patient***")
-    print("Have a great day!")
+
+def main():
+    try:
+        birthday = date.fromisoformat(input("Enter your birthdate (YYYY-MM-DD): ").strip())
+        if birthday > date.today():
+            raise ValueError
+    except ValueError:
+        print("Please enter a valid date of birth up to today.")
+        return 1
+    if birthday_stats(birthday).today:
+        print("Happy birthday! Have a great day!")
+    else:
+        print("Be patient. Have a great day!")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
