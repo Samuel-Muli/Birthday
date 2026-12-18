@@ -22,7 +22,7 @@ def main():
     except (ValueError, OSError, ImportError, tk.TclError) as error:
         if "--smoke-test" in sys.argv:
             root.destroy()
-            return 1
+            raise
         root.withdraw()
         messagebox.showerror(
             "Birthday Surprise",
@@ -49,4 +49,18 @@ def main():
 
 
 if __name__ == "__main__":
+    if "--smoke-test" in sys.argv:
+        # A windowed PyInstaller failure dialog can otherwise block unattended builds.
+        import traceback
+        from pathlib import Path
+
+        report = Path("birthday-smoke.log")
+        try:
+            report.write_text("Starting packaged checks.\n", encoding="utf-8")
+            result = main()
+        except Exception:
+            report.write_text(traceback.format_exc(), encoding="utf-8")
+            sys.exit(1)
+        report.write_text("Packaged checks finished.\n", encoding="utf-8")
+        sys.exit(result)
     sys.exit(main())

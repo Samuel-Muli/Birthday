@@ -19,6 +19,26 @@ def prepare_photo(path: Path, size: tuple[int, int]) -> Image.Image:
         return photo.convert("RGB")
 
 
+def windows_runtime():
+    """Resolve trusted application/installation paths before importing python-vlc."""
+    from winreg import HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, OpenKey, QueryValueEx
+
+    candidates = [ROOT / "vlc"]
+    for hive in (HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER):
+        try:
+            with OpenKey(hive, r"Software\VideoLAN\VLC") as key:
+                candidates.append(Path(QueryValueEx(key, "InstallDir")[0]))
+        except OSError:
+            continue
+    for key in ("ProgramFiles", "ProgramFiles(x86)"):
+        if key in os.environ:
+            candidates.append(Path(os.environ[key]) / "VideoLAN" / "VLC")
+    for folder in candidates:
+        if folder.is_absolute() and (folder / "libvlc.dll").is_file() and (folder / "plugins").is_dir():
+            return folder
+    raise FileNotFoundError("Install VLC or set PYTHON_VLC_LIB_PATH.")
+
+
 class Playback:
     def __init__(self, *options):
         self.instance = self.player = self.library = self.dll_directory = None
@@ -26,8 +46,8 @@ class Playback:
         self.volume = 45
         self.started = 0
         try:
-            folder = ROOT / "vlc"
-            if sys.platform == "win32" and (folder / "libvlc.dll").is_file():
+            if sys.platform == "win32" and not os.environ.get("PYTHON_VLC_LIB_PATH"):
+                folder = windows_runtime()
                 self.dll_directory = os.add_dll_directory(str(folder))
                 os.environ["PYTHON_VLC_LIB_PATH"] = str(folder / "libvlc.dll")
                 os.environ["PYTHON_VLC_MODULE_PATH"] = str(folder / "plugins")

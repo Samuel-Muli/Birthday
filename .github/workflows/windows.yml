@@ -3,6 +3,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: windows-birthday-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -27,5 +31,12 @@ jobs:
         shell: pwsh
         run: |
           $app = Join-Path $env:GITHUB_WORKSPACE "dist/birth.exe"
-          $check = Start-Process -FilePath $app -WorkingDirectory $env:RUNNER_TEMP -ArgumentList "--smoke-test" -Wait -PassThru
+          $check = Start-Process -FilePath $app -WorkingDirectory $env:RUNNER_TEMP -ArgumentList "--smoke-test" -PassThru
+          $finished = $check.WaitForExit(90000)
+          $report = Join-Path $env:RUNNER_TEMP "birthday-smoke.log"
+          if (Test-Path $report) { Get-Content $report }
+          if (-not $finished) {
+            Get-Process birth -ErrorAction SilentlyContinue | Select-Object Id, MainWindowTitle
+            throw "Packaged smoke test timed out"
+          }
           if ($check.ExitCode -ne 0) { throw "Packaged smoke test failed with exit code $($check.ExitCode)" }
