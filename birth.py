@@ -58,7 +58,7 @@ if __name__ == "__main__":
         try:
             report.write_text("Starting packaged checks.\n", encoding="utf-8")
             result = main()
-        except Exception:
+        except Exception:  # noqa: BLE001 - report any uncaught startup failure to CI
             report.write_text(traceback.format_exc(), encoding="utf-8")
             sys.exit(1)
         report.write_text("Packaged checks finished.\n", encoding="utf-8")
